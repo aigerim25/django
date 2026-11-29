@@ -1,4 +1,4 @@
-# Blog-api (homework1)
+# Blog-api (HW1,HW3)
 
 > A blog REST API bulit with Django and Django REST framework. Create custom user and blog models 
 
@@ -68,6 +68,59 @@ blog-api/
 - `author` — `ForeignKey(User)`, `on_delete=CASCADE`
 - `body` — `TextField`
 - `created_at` — `DateTimeField`, auto-set on creation
+
+**Seeding:**
+- Posts get a random `created_at` in the last 365 days. About 30% of posts have
+  `updated_at` 1–30 days later (never later than now), the others have `updated_at = created_at`.
+- Every comment gets a random `created_at` between its post's `created_at` and now.
+- Users, posts and comments are created with `bulk_create`, the dates are set with one
+  `bulk_update` (because `auto_now_add` / `auto_now` overwrite them in `bulk_create`).
+  Running `seed` twice does not crash.
+
+## Queries
+
+`apps/blog/queries.py` has 50 ORM queries (one function each, from easy to hard).
+`python manage.py queries` runs them and shows the result and the number of SQL queries.
+
+| Run                                         | What it does                                          |
+|---------------------------------------------|-------------------------------------------------------|
+| `python manage.py queries`                  | Runs all queries except 40–44 (they change the data)  |
+| `python manage.py queries --number 31`      | Runs only query 31. Works for 40–44 too               |
+| `python manage.py queries --number 6 --sql` | Also prints the SQL that Django sent to the database  |
+
+For a list or a QuerySet the command prints the first 5 rows and the total number of rows.
+Values added with `annotate` are printed next to every object.
+Sample arguments for queries that need them are in `QUERY_ARGUMENTS` in
+`apps/blog/management/commands/queries.py`.
+
+After 40–44 run `python manage.py seed --clear` to get fresh data.
+
+Example:
+
+```
+$ python manage.py queries --number 31
+#31 categories_with_post_count — 1 SQL query
+  Category object (35) {'post_count': 15}
+  Category object (36) {'post_count': 14}
+  Category object (38) {'post_count': 14}
+  Category object (40) {'post_count': 13}
+  Category object (39) {'post_count': 12}
+  (8 rows)
+
+$ python manage.py queries --number 26 --sql
+#26 comments_before_post — 1 SQL query
+SELECT "blog_comment"."id", "blog_comment"."post_id", "blog_comment"."author_id", "blog_comment"."body", "blog_comment"."created_at" FROM "blog_comment" INNER JOIN "blog_post" ON ("blog_comment"."post_id" = "blog_post"."id") WHERE "blog_comment"."created_at" < ("blog_post"."created_at")
+  (0 rows)
+
+$ python manage.py queries --number 46
+#46 newest_posts_with_tags — 2 SQL queries
+  Server simple form: async, redis
+  Signal database async modern mistakes signal: celery, docker, redis
+  Database secure model model: javascript
+  Middleware api mistakes docker: react, rest-api, tips
+  (20 rows)
+```
+```
 
 ## What we learned from this practice:
 - How to build models, how to write them from the scratch 
