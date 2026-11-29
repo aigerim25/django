@@ -1,1 +1,4 @@
 -r base.txt
+Faker==40.54.0
+ruff==0.17.6
+django-debug-toolbar==6.0.0
